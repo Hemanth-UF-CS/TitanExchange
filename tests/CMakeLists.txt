@@ -10,3 +10,6 @@ function(titan_test name)
 endfunction()
 
 titan_test(test_book test_book.cpp)
+titan_test(test_structures test_structures.cpp)
+titan_test(test_engine test_engine.cpp)
+titan_test(test_differential test_differential.cpp event_auditor.cpp alloc_hook.cpp)
