@@ -17,6 +17,6 @@ sample="$(ls data/downloads/*.itch 2>/dev/null | head -1 || true)"
 
 mkdir -p benchmarks/results
 out="benchmarks/results/$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m).jsonl"
-build/bench/benchmarks/titan_bench "${itch[@]}" --json "$out" "$@"
+build/bench/benchmarks/titan_bench ${itch[@]+"${itch[@]}"} --json "$out" "$@"
 python3 scripts/render_benchmarks.py "$out" "$power" "$(uptime | sed 's/.*averages*: //')" >docs/benchmark-results.md
 echo "wrote $out and docs/benchmark-results.md"
