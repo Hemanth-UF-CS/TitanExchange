@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "titan/orderbook/flat_book.hpp"
 #include "titan/orderbook/reference_book.hpp"
 
 namespace titan::test {
@@ -16,8 +17,18 @@ struct Recorder {
 struct ReferenceMaker {
     ReferenceBook book;
 };
+struct FlatMaker {
+    BookStorage storage{1024};
+    FlatBook book{storage, SymbolId{0}, {1, 64, 8}};
+};
+// Grid that most test prices miss, so nearly everything goes through the sparse store.
+struct SparseMaker {
+    BookStorage storage{1024};
+    FlatBook book{storage, SymbolId{0}, {997, 64, 8}};
+};
 
-inline IncomingOrder limit(std::uint64_t id, Side s, std::int32_t px, Qty q, std::uint32_t client = 1) {
+inline IncomingOrder limit(std::uint64_t id, Side s, std::int32_t px, Qty q,
+                           std::uint32_t client = 1) {
     IncomingOrder o;
     o.id = OrderId{id};
     o.client = ClientId{client};

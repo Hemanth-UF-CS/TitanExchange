@@ -45,11 +45,11 @@ struct Fill {
 };
 
 enum class Outcome : std::uint8_t {
-    Filled,          // nothing left
-    Rested,          // remainder is on the book
-    RemainderKilled, // IOC / market remainder cancelled
-    FokKilled,       // could not fill in full; book untouched
-    StpKilled,       // remainder cancelled by self-trade prevention
+    Filled,           // nothing left
+    Rested,           // remainder is on the book
+    RemainderKilled,  // IOC / market remainder cancelled
+    FokKilled,        // could not fill in full; book untouched
+    StpKilled,        // remainder cancelled by self-trade prevention
 };
 
 struct SubmitResult {

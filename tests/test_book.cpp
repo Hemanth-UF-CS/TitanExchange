@@ -6,7 +6,7 @@ using namespace titan;
 using namespace titan::test;
 
 // Every behavioural case runs against every book implementation.
-#define BOOK_CASE(name) TEST_CASE_TEMPLATE(name, Maker, ReferenceMaker)
+#define BOOK_CASE(name) TEST_CASE_TEMPLATE(name, Maker, ReferenceMaker, FlatMaker, SparseMaker)
 
 constexpr auto B = Side::Buy;
 constexpr auto S = Side::Sell;
