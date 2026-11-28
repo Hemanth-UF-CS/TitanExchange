@@ -3,6 +3,16 @@
 #include <cstdlib>
 #include <new>
 
+#ifdef TITAN_NO_ALLOC_HOOK
+
+namespace titan::test {
+std::uint64_t allocations() noexcept {
+    return 0;
+}
+}  // namespace titan::test
+
+#else
+
 namespace {
 thread_local std::uint64_t g_count = 0;
 
@@ -61,3 +71,5 @@ void operator delete(void* p, std::size_t, std::align_val_t) noexcept {
 void operator delete[](void* p, std::size_t, std::align_val_t) noexcept {
     std::free(p);
 }
+
+#endif

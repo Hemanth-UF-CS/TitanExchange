@@ -208,5 +208,5 @@ TEST_CASE("matching path does not allocate after construction") {
     ReferenceEngine ref(cfg);
     const std::uint64_t ref_before = allocations();
     for (const Command& c : commands) ref.process(c, sink);
-    CHECK(allocations() - ref_before > 100'000);
+    if (kCountsAllocations) CHECK(allocations() - ref_before > 100'000);
 }

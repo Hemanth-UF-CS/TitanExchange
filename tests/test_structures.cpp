@@ -47,6 +47,27 @@ TEST_CASE_TEMPLATE("index agrees with unordered_map", Hash, IdentityHash, Fibona
             CHECK(index.size() == model.size());
         }
         for (const auto& [k, v] : model) CHECK(index.find(OrderId{k}) == v);
+        CHECK(index.valid());
+    }
+}
+
+TEST_CASE_TEMPLATE("index keeps Robin Hood order at full load", Hash, IdentityHash, FibonacciHash,
+                   BlockHash, SpacedHash) {
+    Rng rng(11);
+    BasicOrderIndex<Hash> index(504);  // table of 1024, so 504 entries is the 50% limit
+    std::vector<std::uint64_t> live;
+    for (int i = 0; i < 40'000; ++i) {
+        if (live.size() < 504 && (live.size() < 480 || rng.chance(50))) {
+            const std::uint64_t key = rng.next();
+            REQUIRE(index.insert(OrderId{key}, 1));
+            live.push_back(key);
+        } else {
+            const std::size_t k = rng.below(static_cast<std::uint32_t>(live.size()));
+            REQUIRE(index.erase(OrderId{live[k]}));
+            live[k] = live.back();
+            live.pop_back();
+        }
+        if (i % 50 == 0) REQUIRE(index.valid());
     }
 }
 

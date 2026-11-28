@@ -111,6 +111,20 @@ class BasicOrderIndex {
         return true;
     }
 
+    // Robin Hood invariant: walking a run, displacement grows by at most one per step, so no entry
+    // is further from home than the one in front of it allows. Empty slots end runs. For tests.
+    [[nodiscard]] bool valid() const noexcept {
+        std::uint32_t seen = 0;
+        for (std::uint64_t i = 0; i <= mask_; ++i) {
+            if (table_[i].slot == kNil) continue;
+            ++seen;
+            const std::uint64_t d = displacement(i);
+            const std::uint64_t prev = (i - 1) & mask_;
+            if (d > 0 && (table_[prev].slot == kNil || displacement(prev) + 1 < d)) return false;
+        }
+        return seen == size_;
+    }
+
     // Longest distance of any entry from its home slot. O(table), for tests.
     [[nodiscard]] std::uint64_t max_displacement() const noexcept {
         std::uint64_t worst = 0;

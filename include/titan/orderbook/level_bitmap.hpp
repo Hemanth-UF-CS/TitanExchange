@@ -26,8 +26,10 @@ class LevelBitmap {
     }
 
     void clear(std::uint32_t i) noexcept {
-        if ((l0_[i >> 6] &= ~bit(i)) != 0) return;
-        if ((l1_[i >> 12] &= ~bit(i >> 6)) != 0) return;
+        l0_[i >> 6] &= ~bit(i);
+        if (l0_[i >> 6] != 0) return;
+        l1_[i >> 12] &= ~bit(i >> 6);
+        if (l1_[i >> 12] != 0) return;
         l2_ &= ~bit(i >> 12);
     }
 

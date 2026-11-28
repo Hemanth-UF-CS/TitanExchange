@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <span>
+
 #include "engine_fixture.hpp"
 
 using namespace titan;

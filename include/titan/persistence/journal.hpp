@@ -24,7 +24,7 @@ inline constexpr std::size_t kRecordSize = 64;
 struct JournalConfig {
     std::filesystem::path dir;
     Durability durability{Durability::OsCache};
-    std::size_t buffer_bytes{256 * 1024};
+    std::size_t buffer_bytes{262'144};
     std::uint64_t config_hash{0};
 };
 

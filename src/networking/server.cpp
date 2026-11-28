@@ -20,7 +20,7 @@ namespace titan::net {
 namespace {
 
 constexpr std::uint64_t kListenTag = 0;
-constexpr std::size_t kReadBuffer = 16 * 1024;
+constexpr std::size_t kReadBuffer = 16'384;
 constexpr int kSpinLimit = 2'000;
 constexpr auto kMdHeartbeat = std::chrono::milliseconds(50);
 
@@ -50,7 +50,7 @@ class SendBuffer {
         if (pos_ == data_.size()) {
             data_.clear();
             pos_ = 0;
-        } else if (pos_ > 64 * 1024) {
+        } else if (pos_ > 65'536) {
             data_.erase(data_.begin(), data_.begin() + static_cast<std::ptrdiff_t>(pos_));
             pos_ = 0;
         }
