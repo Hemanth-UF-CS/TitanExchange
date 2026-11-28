@@ -1,6 +1,10 @@
 {
   "version": 6,
-  "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
   "configurePresets": [
     {
       "name": "base",
@@ -8,22 +12,43 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "generator": "Ninja"
     },
-    { "name": "debug", "inherits": "base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },
-    { "name": "release", "inherits": "base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } },
+    {
+      "name": "debug",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
     {
       "name": "bench",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "TITAN_NATIVE": "ON" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "TITAN_NATIVE": "ON"
+      }
     },
     {
       "name": "asan",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "TITAN_SANITIZE": "address,undefined" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "TITAN_SANITIZE": "address,undefined"
+      }
     },
     {
       "name": "tsan",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "TITAN_SANITIZE": "thread" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "TITAN_SANITIZE": "thread"
+      }
     },
     {
       "name": "fuzz",
@@ -36,20 +61,83 @@
         "TITAN_BUILD_TOOLS": "OFF",
         "TITAN_WERROR": "OFF"
       }
+    },
+    {
+      "name": "fuzz-macos",
+      "inherits": "fuzz",
+      "cacheVariables": {
+        "TITAN_SANITIZE": "",
+        "CMAKE_CXX_FLAGS": "-O2 -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE",
+        "CMAKE_CXX_COMPILER": "/opt/homebrew/opt/llvm@20/bin/clang++",
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "debug", "configurePreset": "debug", "jobs": 4 },
-    { "name": "release", "configurePreset": "release", "jobs": 4 },
-    { "name": "bench", "configurePreset": "bench", "jobs": 4 },
-    { "name": "asan", "configurePreset": "asan", "jobs": 3 },
-    { "name": "tsan", "configurePreset": "tsan", "jobs": 3 },
-    { "name": "fuzz", "configurePreset": "fuzz", "jobs": 3 }
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "jobs": 4
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "jobs": 4
+    },
+    {
+      "name": "bench",
+      "configurePreset": "bench",
+      "jobs": 4
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "jobs": 3
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "tsan",
+      "jobs": 3
+    },
+    {
+      "name": "fuzz",
+      "configurePreset": "fuzz",
+      "jobs": 3
+    },
+    {
+      "name": "fuzz-macos",
+      "configurePreset": "fuzz-macos",
+      "jobs": 3
+    }
   ],
   "testPresets": [
-    { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true } },
-    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } },
-    { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true } },
-    { "name": "tsan", "configurePreset": "tsan", "output": { "outputOnFailure": true } }
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "tsan",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
   ]
 }

@@ -43,3 +43,34 @@ Things that went wrong:
   which included the kill switch, so most of each long run was `ClientDisabled` rejects. The
   differential test was passing while testing very little. Fixed the generator and made the test
   fail unless every reject reason is hit and trades stay above 2% of commands.
+
+## Phase 3: ITCH 5.0
+
+Done. All 23 message types in the April 2023 specification, BinaryFILE framing through a fixed
+buffer, book builder, synthetic generator, replay tool.
+
+- Field offsets are declared once, so encode/decode round trips cannot catch a wrong one. Checked
+  against hand-assembled bytes and against `scripts/itch_crosscheck.py`, a Python reconstruction
+  that shares nothing with the C++.
+- Real data: first 64 MB (compressed) of the public 2019-12-30 file, 5,403,420 messages. Zero
+  undecodable, zero anomalies, same digest from all three implementations.
+- Two books are crossed at the cut point. Both instruments are halted (state H), where the displayed
+  book is allowed to cross. The synthetic generator never crosses.
+
+## Phase 4: messaging and networking
+
+Done. SPSC ring with two baselines and one intermediate step, doorbell for sleeping consumers, TCP
+gateway (kqueue/epoll), UDP market data with retransmit and snapshot recovery.
+
+- TSan clean. `negative_tsan` is the same ring with one release store weakened; TSan must flag it,
+  otherwise the clean run means nothing.
+- 75 seeded loss/duplication/reorder runs converge to the engine's book.
+
+Tooling problems worth remembering:
+
+- LLVM 20's ASan runtime hangs at startup on macOS 27 (an empty `main` does it), and Apple's linker
+  asserts on libFuzzer + UBSan objects. Local fuzzing is therefore libFuzzer with assertions and
+  libc++ hardening (`fuzz-macos`); ASan + libFuzzer runs on Linux in CI. Apple Clang's own ASan is
+  fine and runs the whole suite including the standalone fuzz driver.
+- First libFuzzer runs reported `corp: 1/1b`: the library was not built with coverage
+  instrumentation, so nine million runs had explored nothing.

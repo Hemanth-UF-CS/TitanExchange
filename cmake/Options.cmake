@@ -18,3 +18,8 @@ if(TITAN_SANITIZE)
     -fsanitize=${TITAN_SANITIZE} -fno-omit-frame-pointer -fno-sanitize-recover=all)
   target_link_options(titan_options INTERFACE -fsanitize=${TITAN_SANITIZE})
 endif()
+
+if(TITAN_LIBFUZZER)
+  # The code under test needs coverage instrumentation too, not only the fuzz target.
+  target_compile_options(titan_options INTERFACE -fsanitize=fuzzer-no-link)
+endif()
