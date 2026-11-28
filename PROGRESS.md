@@ -87,3 +87,34 @@ snapshots, recovery that replays and verifies.
   uninterrupted run had at that sequence number.
 - Same test through the TCP server.
 - The reference engine replays the flat engine's journal to the same state hash.
+
+## Phase 6: measurement and optimization
+
+Done. Details in `docs/performance-analysis.md`. Outcomes: index hash replaced (insert 3x, real ITCH
++39%), Robin Hood ordering after a full run exposed a 2 us p99 the hash had introduced, single-probe
+cancel/replace, two rejected micro-optimizations, one retracted speedup (thermal), one corrected
+baseline (reference FOK check).
+
+`xctrace` needs a full Xcode installation, which this machine does not have. Used `sample` for the
+gateway profile instead; no hardware counters were collected.
+
+## Phase 7: CI, documentation, audit
+
+CI: macOS ARM64 (debug, release, ASan+UBSan) and Linux x86-64 (GCC debug, Clang release with native
+tuning, ASan+UBSan, TSan), libFuzzer, clang-format, clang-tidy, replay check, benchmark artifacts.
+
+Linux caught what macOS did not: GCC parsing `ByteReader r(std::span(x).first(n))` as a declaration,
+and TSan's non-replaceable `operator new`.
+
+Audit of documentation claims found one that was not true: the SSE4.2 CRC path was described as
+tested but no job compiled it. The Linux release job now does.
+
+One mutant survived the rewritten index (dropping `dist = theirs` in Robin Hood insertion). It is
+equivalent: in a run sorted by home position every later entry is shifted by one either way. Replaced
+with two that do change behaviour.
+
+## Open
+
+- Replay a complete ITCH day (needs several GB of download).
+- Benchmarks on Linux hardware with pinned cores and perf counters.
+- Cancel-on-disconnect, report replay after reconnect, snapshots off the engine thread.

@@ -96,6 +96,7 @@ TEST_CASE("crc32c check value and agreement with the table version") {
     const auto bytes = std::as_bytes(std::span(s, 9));
     CHECK(crc32c(bytes) == 0xe3069283U);
     CHECK(crc32c_software(bytes) == 0xe3069283U);
+    MESSAGE("crc32c instruction in use: " << crc32c_is_hardware());
     Rng rng(1);
     std::vector<std::byte> buf(300);
     for (auto& b : buf) b = static_cast<std::byte>(rng.next());

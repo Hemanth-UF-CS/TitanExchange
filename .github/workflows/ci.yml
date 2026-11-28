@@ -22,7 +22,7 @@ jobs:
           - { os: macos-15, preset: release }
           - { os: macos-15, preset: asan }
           - { os: ubuntu-24.04, preset: debug, cxx: g++-14 }
-          - { os: ubuntu-24.04, preset: release, cxx: clang++-18 }
+          - { os: ubuntu-24.04, preset: release, cxx: clang++-18, args: -DTITAN_NATIVE=ON }
           - { os: ubuntu-24.04, preset: asan, cxx: clang++-18 }
           - { os: ubuntu-24.04, preset: tsan, cxx: clang++-18 }
     name: ${{ matrix.os }} ${{ matrix.preset }} ${{ matrix.cxx }}
@@ -41,7 +41,7 @@ jobs:
       - name: Relax ASLR for TSan
         if: matrix.preset == 'tsan'
         run: sudo sysctl -w vm.mmap_rnd_bits=28
-      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --preset ${{ matrix.preset }} ${{ matrix.args }}
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
       - name: Replay check
