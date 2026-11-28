@@ -12,3 +12,4 @@ endfunction()
 
 titan_fuzz(fuzz_itch)
 titan_fuzz(fuzz_protocol)
+titan_fuzz(fuzz_journal)

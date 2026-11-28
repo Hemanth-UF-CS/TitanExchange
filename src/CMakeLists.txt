@@ -20,3 +20,9 @@ target_sources(titan PRIVATE
   networking/client.cpp
   $<IF:$<BOOL:${APPLE}>,networking/poller_kqueue.cpp,networking/poller_epoll.cpp>
 )
+target_sources(titan PRIVATE
+  core/crc32c.cpp
+  persistence/file.cpp
+  persistence/journal.cpp
+  persistence/recovery.cpp
+)

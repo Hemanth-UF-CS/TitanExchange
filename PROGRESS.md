@@ -74,3 +74,16 @@ Tooling problems worth remembering:
   fine and runs the whole suite including the standalone fuzz driver.
 - First libFuzzer runs reported `corp: 1/1b`: the library was not built with coverage
   instrumentation, so nine million runs had explored nothing.
+
+## Phase 5: persistence and recovery
+
+Done. Segmented append-only command journal with per-record CRC-32C, four durability levels, atomic
+snapshots, recovery that replays and verifies.
+
+- Every truncation offset of a journal recovers the exact intact prefix. Every single-byte
+  corruption is either refused or, in the last record, treated as a torn write.
+- 120 rounds of SIGKILL inside `write(2)` at random bytes on the same directory, with and without
+  snapshots: nothing acknowledged is ever missing, recovered state hash always equals the hash an
+  uninterrupted run had at that sequence number.
+- Same test through the TCP server.
+- The reference engine replays the flat engine's journal to the same state hash.
