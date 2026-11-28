@@ -1,0 +1,108 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, preset: debug }
+          - { os: macos-15, preset: release }
+          - { os: macos-15, preset: asan }
+          - { os: ubuntu-24.04, preset: debug, cxx: g++-14 }
+          - { os: ubuntu-24.04, preset: release, cxx: clang++-18 }
+          - { os: ubuntu-24.04, preset: asan, cxx: clang++-18 }
+          - { os: ubuntu-24.04, preset: tsan, cxx: clang++-18 }
+    name: ${{ matrix.os }} ${{ matrix.preset }} ${{ matrix.cxx }}
+    runs-on: ${{ matrix.os }}
+    env:
+      CXX: ${{ matrix.cxx || 'clang++' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -q && sudo apt-get install -qy ninja-build g++-14
+          else
+            brew install ninja
+          fi
+      - name: Relax ASLR for TSan
+        if: matrix.preset == 'tsan'
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }}
+      - name: Replay check
+        if: matrix.preset == 'release'
+        run: scripts/replay_check.sh build/release
+
+  fuzz:
+    name: libFuzzer + ASan + UBSan, 60 s per target
+    runs-on: ubuntu-24.04
+    env:
+      CXX: clang++-18
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy ninja-build
+      - run: cmake --preset fuzz && cmake --build --preset fuzz
+      - name: Fuzz
+        run: |
+          for t in itch protocol journal; do
+            mkdir -p "work/$t"
+            build/fuzz/fuzz/fuzz_$t -max_total_time=60 -max_len=4096 "work/$t" "fuzz/corpus/fuzz_$t"
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fuzz-crashes
+          path: |
+            crash-*
+            oom-*
+            timeout-*
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install clang-format==20.1.3
+      - name: Format
+        run: git ls-files '*.hpp' '*.cpp' | grep -v third_party | xargs clang-format --dry-run -Werror
+      - name: clang-tidy
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy ninja-build clang-tidy-18
+          CXX=clang++-18 cmake --preset debug -DTITAN_BUILD_BENCHMARKS=OFF
+          git ls-files 'src/*.cpp' | grep -v kqueue | xargs -P 4 -n 4 clang-tidy-18 -p build/debug --quiet
+
+  # Shared runners are far too noisy to gate on nanoseconds. This only proves that the benchmarks
+  # run, and keeps the raw numbers for inspection.
+  bench:
+    strategy:
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -q && sudo apt-get install -qy ninja-build
+          else
+            brew install ninja
+          fi
+      - run: cmake --preset release && cmake --build --preset release --target titan_bench
+      - run: build/release/benchmarks/titan_bench --quick --filter engine,index,itch,queue,journal --json bench-${{ matrix.os }}.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ matrix.os }}
+          path: bench-${{ matrix.os }}.jsonl
