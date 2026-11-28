@@ -380,15 +380,16 @@ class MatchingEngine {
     void on_cancel(const Command& c, Out& out) {
         if (raw(c.symbol) >= instruments_.size()) return out.reject(Reason::UnknownSymbol);
         Instrument& ins = instruments_[raw(c.symbol)];
-        const auto found = ins.book.find(c.order);
-        if (!found) return out.reject(Reason::UnknownOrder);
-        if (found->client != c.client) return out.reject(Reason::NotOwner);
+        const auto h = ins.book.locate(c.order);
+        if (h == Book::kNoOrder) return out.reject(Reason::UnknownOrder);
+        const RestingOrder found = ins.book.at(h);
+        if (found.client != c.client) return out.reject(Reason::NotOwner);
         // Cancels are allowed while halted; only a closed instrument refuses them.
         if (ins.state == TradingState::Closed) return out.reject(Reason::NotTrading);
-        ins.book.cancel(c.order);
-        risk_.on_unrest(c.client, c.symbol, found->side, found->qty);
+        ins.book.cancel_at(h);
+        risk_.on_unrest(c.client, c.symbol, found.side, found.qty);
         --open_orders_;
-        emit_canceled(out, found->id, found->client, found->side, found->price, found->qty,
+        emit_canceled(out, found.id, found.client, found.side, found.price, found.qty,
                       Reason::UserCancel, true);
     }
 
@@ -398,39 +399,40 @@ class MatchingEngine {
     void on_replace(const Command& c, Out& out) {
         if (raw(c.symbol) >= instruments_.size()) return out.reject(Reason::UnknownSymbol);
         Instrument& ins = instruments_[raw(c.symbol)];
-        const auto found = ins.book.find(c.order);
-        if (!found) return out.reject(Reason::UnknownOrder);
-        if (found->client != c.client) return out.reject(Reason::NotOwner);
+        const auto h = ins.book.locate(c.order);
+        if (h == Book::kNoOrder) return out.reject(Reason::UnknownOrder);
+        const RestingOrder found = ins.book.at(h);
+        if (found.client != c.client) return out.reject(Reason::NotOwner);
         if (ins.state != TradingState::Trading) return out.reject(Reason::NotTrading);
         if (!risk_.enabled(c.client)) return out.reject(Reason::ClientDisabled);
         if (const Reason r = validate(ins, c.price, c.qty); r != Reason::None) return out.reject(r);
         if (const Reason r =
-                risk_.check(c.client, c.symbol, found->side, c.price, c.qty, found->qty, false);
+                risk_.check(c.client, c.symbol, found.side, c.price, c.qty, found.qty, false);
             r != Reason::None) {
             return out.reject(r);
         }
 
         Event e = out.base(EventKind::Replaced);
-        e.side = found->side;
+        e.side = found.side;
         e.leaves = c.qty;
-        e.contra_leaves = found->qty;  // previous open quantity
+        e.contra_leaves = found.qty;  // previous open quantity
         e.on_book = 1;
-        if (c.price == found->price && c.qty <= found->qty) {
-            ins.book.reduce_to(c.order, c.qty);
-            risk_.on_shrink(c.client, c.symbol, found->side, found->qty - c.qty);
+        if (c.price == found.price && c.qty <= found.qty) {
+            ins.book.reduce_at(h, c.qty);
+            risk_.on_shrink(c.client, c.symbol, found.side, found.qty - c.qty);
             e.kept = 1;
             out.send(e);
             return;
         }
-        ins.book.cancel(c.order);
-        risk_.on_unrest(c.client, c.symbol, found->side, found->qty);
+        ins.book.cancel_at(h);
+        risk_.on_unrest(c.client, c.symbol, found.side, found.qty);
         --open_orders_;
         out.send(e);
 
         IncomingOrder in;
         in.id = c.order;
         in.client = c.client;
-        in.side = found->side;
+        in.side = found.side;
         in.stp = ins.stp;
         in.price = c.price;
         in.qty = c.qty;

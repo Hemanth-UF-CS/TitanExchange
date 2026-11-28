@@ -55,6 +55,16 @@ class ReferenceBook {
 
     // Appends to the back of its queue without matching. Used by submit and by snapshot restore.
     void rest(const RestingOrder& o);
+    // Same handle interface as FlatBook, here simply the id.
+    using Handle = OrderId;
+    static constexpr Handle kNoOrder{~0ULL};
+    [[nodiscard]] Handle locate(OrderId id) const {
+        return index_.contains(raw(id)) ? id : kNoOrder;
+    }
+    [[nodiscard]] RestingOrder at(Handle h) const { return *find(h); }
+    RestingOrder cancel_at(Handle h) { return *cancel(h); }
+    bool reduce_at(Handle h, Qty qty) { return reduce_to(h, qty); }
+
     std::optional<RestingOrder> cancel(OrderId id);
     // Shrinks an order in place, keeping queue priority. `qty` must be in (0, current].
     bool reduce_to(OrderId id, Qty qty);

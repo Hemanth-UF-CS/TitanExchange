@@ -30,9 +30,7 @@ void FlatBook::rest(const RestingOrder& o) {
     ++count_;
 }
 
-std::optional<RestingOrder> FlatBook::cancel(OrderId id) noexcept {
-    const Slot slot = lookup(id);
-    if (slot == kNil) return std::nullopt;
+RestingOrder FlatBook::cancel_at(Handle slot) noexcept {
     OrderNode& n = st_->pool[slot];
     const RestingOrder o = view(n);
 
@@ -51,20 +49,29 @@ std::optional<RestingOrder> FlatBook::cancel(OrderId id) noexcept {
     level.qty -= n.qty;
     if (--level.orders == 0) book.remove(n.price);
 
-    st_->index.erase(id);
+    st_->index.erase(o.id);
     st_->pool.release(slot);
     --count_;
     return o;
 }
 
-bool FlatBook::reduce_to(OrderId id, Qty qty) noexcept {
-    const Slot slot = lookup(id);
-    if (slot == kNil) return false;
+bool FlatBook::reduce_at(Handle slot, Qty qty) noexcept {
     OrderNode& n = st_->pool[slot];
     if (qty == 0 || qty > n.qty) return false;
     ladder(n.side).find(n.price)->qty -= n.qty - qty;
     n.qty = qty;
     return true;
+}
+
+std::optional<RestingOrder> FlatBook::cancel(OrderId id) noexcept {
+    const Slot slot = lookup(id);
+    if (slot == kNil) return std::nullopt;
+    return cancel_at(slot);
+}
+
+bool FlatBook::reduce_to(OrderId id, Qty qty) noexcept {
+    const Slot slot = lookup(id);
+    return slot != kNil && reduce_at(slot, qty);
 }
 
 std::optional<RestingOrder> FlatBook::find(OrderId id) const noexcept {

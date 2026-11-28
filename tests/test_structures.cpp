@@ -23,7 +23,8 @@ TEST_CASE("pool hands out every slot once and reuses released ones") {
     CHECK(pool.acquire() == 42);
 }
 
-TEST_CASE_TEMPLATE("index agrees with unordered_map", Hash, IdentityHash, FibonacciHash) {
+TEST_CASE_TEMPLATE("index agrees with unordered_map", Hash, IdentityHash, FibonacciHash,
+                   BlockHash, SpacedHash) {
     for (const std::uint64_t seed : {1, 2, 3}) {
         Rng rng(seed);
         BasicOrderIndex<Hash> index(512);

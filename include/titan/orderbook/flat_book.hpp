@@ -72,6 +72,17 @@ class FlatBook {
     }
 
     void rest(const RestingOrder& o);
+
+    // Located orders. A handle is valid until the order leaves the book; using one lets callers
+    // look at an order and then act on it with a single index probe.
+    using Handle = Slot;
+    static constexpr Handle kNoOrder = kNil;
+    [[nodiscard]] Handle locate(OrderId id) const noexcept { return lookup(id); }
+    [[nodiscard]] RestingOrder at(Handle h) const noexcept { return view(st_->pool[h]); }
+    RestingOrder cancel_at(Handle h) noexcept;
+    // Keeps queue position. False unless 0 < qty <= current.
+    bool reduce_at(Handle h, Qty qty) noexcept;
+
     std::optional<RestingOrder> cancel(OrderId id) noexcept;
     bool reduce_to(OrderId id, Qty qty) noexcept;
 

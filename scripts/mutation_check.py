@@ -39,10 +39,10 @@ MUTANTS = [
     (LADDER_C, "return r < 0 ? v - r - step : v - r;", "return v - r + 1;", BOOK),
     (INDEX, "((j - h) & mask_) >= ((j - hole) & mask_)", "h <= hole", BOOK),
     (BITMAP, "if ((l1_[i >> 12] &= ~bit(i >> 6)) != 0) return;", "l1_[i >> 12] &= ~bit(i >> 6);", BOOK),
-    (ENGINE, "c.price == found->price && c.qty <= found->qty", "c.price == found->price", BOOK),
+    (ENGINE, "c.price == found.price && c.qty <= found.qty", "c.price == found.price", BOOK),
     (ENGINE, "if (gone) --eng.open_orders_;", "", BOOK),
     (ENGINE, "ins.reference = f.price;", "", BOOK),
-    (ENGINE, "if (found->client != c.client) return out.reject(Reason::NotOwner);", "", BOOK),
+    (ENGINE, "if (found.client != c.client) return out.reject(Reason::NotOwner);", "", BOOK),
     (RISK, "if (gone) --state_[raw(c)].open_orders;", "", BOOK),
     (RISK, "e.open[raw(side)] -= qty;\n        e.net", "e.net", BOOK),
 ]
