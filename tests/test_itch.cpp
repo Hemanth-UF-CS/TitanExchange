@@ -414,7 +414,8 @@ TEST_CASE("truncation is reported at every cut") {
         while (f.next(m) == FrameStatus::Message) boundaries.insert(pos += 2 + m.size());
     }
     for (std::size_t cut = 0; cut <= data.size(); ++cut) {
-        FrameView f(std::span(data).first(cut));
+        const auto part = std::span(data).first(cut);
+        FrameView f(part);
         std::span<const std::byte> m;
         FrameStatus s;
         while ((s = f.next(m)) == FrameStatus::Message) {

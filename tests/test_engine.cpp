@@ -220,7 +220,8 @@ ENGINE_CASE("save and load round-trip, then behave identically") {
     CHECK(a.state_hash() == b.state_hash());
     for (std::size_t cut = 0; cut < blob.size(); cut += 97) {
         Engine c(cfg);
-        ByteReader r(std::span(blob).first(cut));
+        const auto part = std::span(blob).first(cut);
+        ByteReader r(part);
         CHECK_FALSE(c.load(r));
     }
 }

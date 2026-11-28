@@ -10,10 +10,10 @@ what they leave out is in [benchmark-methodology.md](benchmark-methodology.md).
 | Compiler | Apple LLVM 21.0.0 (clang-2100.3.34.2) |
 | Flags | `-O3 -DNDEBUG -std=c++20 native-tuned` |
 | Power | Battery Power |
-| Load average at end | 4.97 4.46 4.35 |
-| Timer resolution / read cost | 41.7 ns / 5.3 ns |
+| Load average at end | 5.01 4.47 4.26 |
+| Timer resolution / read cost | 41.7 ns / 5.6 ns |
 | Repetitions | 7 after 1 warmup; median (min-max) |
-| Peak RSS, whole suite | 539 MiB |
+| Peak RSS, whole suite | 500 MiB |
 
 ## Engine, single operations
 
@@ -23,16 +23,16 @@ operation is shorter than one timer tick; they hide single-operation outliers.
 
 | operation | book | ns/op | p50 | p95 | p99 | p99.9 | allocs/op |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| insert (passive) | reference | 50.8 (50.4-51.2) | 50.8 | 54.7 | 57.3 | 154.9 | 2.00 |
-| insert (passive) | flat | 14.8 (14.3-15.7) | 14.3 | 15.6 | 16.9 | 48.2 | 0.00 |
-| cancel (random) | reference | 89.2 (88.1-93.2) | 89.8 | 97.7 | 102.9 | 196.6 | 0.00 |
-| cancel (random) | flat | 16.8 (16.4-17.2) | 16.9 | 18.2 | 19.5 | 20.8 | 0.00 |
-| replace (moves price) | reference | 108.6 (106.8-109.4) | 108.1 | 123.7 | 131.5 | 141.9 | 1.33 |
-| replace (moves price) | flat | 30.0 (29.5-30.1) | 29.9 | 32.6 | 33.9 | 36.5 | 0.00 |
-| match (1 fill) | reference | 26.9 (26.6-28.2) | 27.3 | 28.6 | 29.9 | 32.6 | 0.00 |
-| match (1 fill) | flat | 16.7 (15.1-23.5) | 15.6 | 16.9 | 53.4 | 54.7 | 0.00 |
-| match (8 fills) | reference | 179.1 (170.7-181.2) | 175.8 | 188.8 | 190.1 | 196.6 | 0.00 |
-| match (8 fills) | flat | 143.0 (71.1-216.4) | 70.3 | 75.5 | 2,169.3 | 2,270.8 | 0.00 |
+| insert (passive) | reference | 46.4 (46.2-47.4) | 46.9 | 50.8 | 54.7 | 61.2 | 2.00 |
+| insert (passive) | flat | 14.6 (14.3-14.8) | 14.3 | 15.6 | 15.6 | 18.2 | 0.00 |
+| cancel (random) | reference | 82.0 (81.5-83.5) | 82.0 | 87.2 | 97.7 | 104.2 | 0.00 |
+| cancel (random) | flat | 16.9 (16.6-18.1) | 16.9 | 19.5 | 23.4 | 32.6 | 0.00 |
+| replace (moves price) | reference | 102.2 (97.7-103.6) | 100.3 | 115.9 | 122.4 | 135.4 | 1.33 |
+| replace (moves price) | flat | 28.6 (28.6-29.3) | 28.6 | 29.9 | 33.9 | 37.8 | 0.00 |
+| match (1 fill) | reference | 25.7 (25.3-26.5) | 24.7 | 28.6 | 31.2 | 45.6 | 0.00 |
+| match (1 fill) | flat | 14.7 (13.8-14.9) | 14.3 | 15.6 | 16.9 | 18.2 | 0.00 |
+| match (8 fills) | reference | 159.1 (158.4-166.6) | 157.6 | 174.5 | 182.3 | 197.9 | 0.00 |
+| match (8 fills) | flat | 65.6 (65.2-66.7) | 66.4 | 71.6 | 75.5 | 80.7 | 0.00 |
 
 ## Engine, mixed workload
 
@@ -42,20 +42,20 @@ command and are therefore multiples of the timer tick.
 
 | book | M commands/s | p50 ns | p95 | p99 | p99.9 | max | allocs/op |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| std::map reference | 3.7 (3.4-3.9) | 83.3 | 208.3 | 10,833.3 | 20,250.0 | 1,321,880 | 1.048 |
-| flat | 36.1 (31.2-37.0) | 41.7 | 83.3 | 125.0 | 208.3 | 1,284,380 | 0.000 |
+| std::map reference | 10.8 (10.4-10.8) | 83.3 | 166.7 | 250.0 | 375.0 | 41,375 | 1.048 |
+| flat | 41.9 (39.1-42.1) | 41.7 | 41.7 | 125.0 | 166.7 | 13,375 | 0.000 |
 
 ## Order id index
 
 100,000 live ids, insert/find/erase mix, isolated from everything else.
 
-| ns/op | sequential ids | increasing ids with gaps | ids 2^20 apart |
-|---|---:|---:|---:|
-| std::unordered_map | 23.53 (23.36-24.02) | 25.61 (25.26-27.31) | 3,905.28 (3,654.87-4,116.46) |
-| open addressing, fibonacci | 4.82 (4.79-5.25) | 5.82 (5.63-5.92) | 5.35 (5.26-6.78) |
-| open addressing, spaced | 5.34 (5.30-5.40) | 6.10 (6.07-6.21) | 5.72 (5.54-5.97) |
-| open addressing, blocked | 8.98 (8.94-9.08) | 7.77 (7.64-8.09) | 22.92 (22.76-23.03) |
-| open addressing, identity | 8.50 (8.37-8.60) | 6.76 (6.67-7.15) | 1,517.06 (1,475.39-1,534.71) |
+| ns/op | sequential ids | increasing ids with gaps | ids 2^20 apart | bursts over old block |
+|---|---:|---:|---:|---:|
+| std::unordered_map | 21.50 (21.08-22.20) | 23.42 (23.15-24.11) | 3,410.11 (3,159.32-3,601.07) | 8.33 (8.31-8.47) |
+| open addressing, fibonacci | 4.66 (4.55-5.28) | 5.69 (5.38-6.48) | 4.86 (4.70-5.24) | 2.01 (1.75-3.60) |
+| open addressing, spaced | 4.66 (4.59-4.93) | 5.58 (5.49-5.82) | 5.24 (5.10-5.50) | 1.06 (1.06-1.07) |
+| open addressing, blocked | 6.41 (6.22-6.67) | 6.66 (6.46-6.83) | 24.30 (24.02-25.06) | 1.78 (1.76-1.93) |
+| open addressing, identity | 5.60 (5.31-5.85) | 5.61 (5.42-5.89) | 1,595.66 (1,588.92-1,620.55) | 1,556.38 (1,540.78-1,563.47) |
 
 `ids 2^20 apart` uses only 5,000 operations for `unordered_map` and identity hashing, which are
 quadratic there.
@@ -64,52 +64,52 @@ quadratic there.
 
 | benchmark | feed | implementation | M messages/s | messages | allocations |
 |---|---:|---:|---:|---:|---:|
-| decode only | synthetic | all fields read | 82.3 (81.4-82.8) | 1,000,070 | 0 |
-| decode + rebuild | synthetic | std::map reference | 9.4 (8.8-9.4) | 1,000,070 | 965,407 |
-| decode + rebuild | synthetic | flat | 31.8 (30.7-32.7) | 1,000,070 | 867 |
-| decode only | real prefix | all fields read | 98.6 (96.6-99.5) | 4,000,000 | 0 |
-| decode + rebuild | real prefix | std::map reference | 9.5 (9.3-9.7) | 4,000,000 | 4,360,650 |
-| decode + rebuild | real prefix | flat | 32.6 (31.4-33.2) | 4,000,000 | 83,303 |
+| decode only | synthetic | all fields read | 94.1 (89.4-94.6) | 1,000,070 | 0 |
+| decode + rebuild | synthetic | std::map reference | 10.0 (9.9-10.2) | 1,000,070 | 965,407 |
+| decode + rebuild | synthetic | flat | 33.0 (31.9-33.6) | 1,000,070 | 867 |
+| decode only | real prefix | all fields read | 109.6 (109.2-110.0) | 4,000,000 | 0 |
+| decode + rebuild | real prefix | std::map reference | 10.4 (10.3-10.6) | 4,000,000 | 4,360,650 |
+| decode + rebuild | real prefix | flat | 33.2 (32.0-33.3) | 4,000,000 | 83,303 |
 
 Per-message service time, decode plus book update:
 
 | feed | p50 ns | p95 | p99 | p99.9 | max |
 |---|---:|---:|---:|---:|---:|
-| synthetic | 41.7 | 83.3 | 166.7 | 208.3 | 68,167 |
-| real prefix | 41.7 | 83.3 | 125.0 | 666.7 | 33,917 |
+| synthetic | 41.7 | 83.3 | 125.0 | 208.3 | 39,167 |
+| real prefix | 41.7 | 83.3 | 166.7 | 666.7 | 45,583 |
 
 ## Queues
 
 | implementation | M items/s, one way |
 |---|---:|
-| mutex | 28.6 (28.1-31.7) |
-| naive atomics (seq_cst, shared line) | 19.7 (19.0-20.4) |
-| acquire/release, padded | 32.3 (30.6-36.8) |
-| SpscRing (padded, cached indices) | 158.9 (155.1-164.0) |
-| SpscRing, batches of 32 | 359.5 (327.2-360.2) |
+| mutex | 35.8 (35.1-36.3) |
+| naive atomics (seq_cst, shared line) | 21.8 (20.4-22.2) |
+| acquire/release, padded | 35.0 (32.7-38.6) |
+| SpscRing (padded, cached indices) | 178.1 (172.4-179.3) |
+| SpscRing, batches of 32 | 402.9 (400.7-410.7) |
 
 | implementation | round trip p50 ns | p95 | p99 | p99.9 | max |
 |---|---:|---:|---:|---:|---:|
-| mutex | 2,333 | 5,500 | 6,042 | 12,917 | 166,542 |
-| naive atomics (seq_cst, shared line) | 208 | 208 | 250 | 292 | 943,458 |
-| acquire/release, padded | 167 | 167 | 167 | 208 | 7,583 |
-| SpscRing (padded, cached indices) | 125 | 125 | 167 | 167 | 14,042 |
+| mutex | 2,042 | 4,958 | 5,458 | 9,708 | 109,625 |
+| naive atomics (seq_cst, shared line) | 167 | 208 | 208 | 250 | 4,042 |
+| acquire/release, padded | 125 | 167 | 167 | 208 | 2,417 |
+| SpscRing (padded, cached indices) | 125 | 125 | 167 | 167 | 2,125 |
 
 ## Journal
 
-| durability | commands per commit | M commands/s | commit p50 us | p99 | p99.9 | max |
+| durability | commands per commit | K commands/s | commit p50 us | p99 | p99.9 | max |
 |---|---:|---:|---:|---:|---:|---:|
-| buffered | 64 | 20.438 (15.691-28.920) | 0.5 | 19.9 | 26.9 | 10,188.3 |
-| os cache (write) | 1 | 0.590 (0.585-0.615) | 1.6 | 3.5 | 5.0 | 1,324.3 |
-| os cache (write) | 64 | 10.718 (10.085-11.194) | 4.2 | 5.6 | 12.8 | 11,853.6 |
-| fsync | 1 | 0.053 (0.047-0.055) | 19.2 | 37.8 | 144.4 | 283.1 |
-| fsync | 64 | 1.148 (0.948-1.202) | 28.8 | 699.8 | 2,049.1 | 2,980.2 |
-| full sync | 1 | 0.000 (0.000-0.000) | 2,976.1 | 4,046.1 | 12,227.2 | 15,999.7 |
-| full sync | 64 | 0.023 (0.023-0.023) | 3,001.1 | 4,111.5 | 5,745.8 | 9,946.6 |
+| buffered | 64 | 16,956.0 (12,544.7-23,621.6) | 0.5 | 19.9 | 27.1 | 12,099.8 |
+| os cache (write) | 1 | 654.9 (638.4-660.7) | 1.5 | 3.2 | 4.5 | 1,055.2 |
+| os cache (write) | 64 | 8,208.3 (6,238.9-8,959.7) | 3.9 | 5.2 | 10.2 | 33,081.0 |
+| fsync | 1 | 48.6 (48.1-50.3) | 19.8 | 30.8 | 110.3 | 307.5 |
+| fsync | 64 | 891.3 (639.5-1,037.6) | 31.9 | 991.0 | 1,990.9 | 4,664.2 |
+| full sync | 1 | 0.4 (0.4-0.4) | 2,979.8 | 4,744.4 | 10,170.0 | 22,294.5 |
+| full sync | 64 | 22.5 (21.5-24.4) | 2,991.4 | 4,215.3 | 5,066.6 | 6,003.9 |
 
-- CRC-32C, table: 0.42 (0.41-0.43) GB/s
-- CRC-32C, instruction: 9.42 (9.18-9.55) GB/s
-- Recovery (read, verify checksums, replay): 24.2 (24.0-24.7) M commands/s
+- CRC-32C, table: 0.44 (0.44-0.44) GB/s
+- CRC-32C, instruction: 10.04 (9.88-10.08) GB/s
+- Recovery (read, verify checksums, replay): 25.1 (24.2-25.9) M commands/s
 
 ## Gateway, order to acknowledgement
 
@@ -118,20 +118,20 @@ process, including the benchmark client, which spins on one core to keep its sch
 
 | server | offered/s | achieved/s | p50 us | p95 | p99 | p99.9 | max | cores |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| baseline: TCP echo, no exchange | 1,000 | - | 70.7 | 89.1 | 96.5 | 1,047.0 | 2,064 | - |
-| sleep when idle, no journal | 1,000 | 1,000 | 76.8 | 98.2 | 124.8 | 938.8 | 1,939 | 1.07 |
-| busy poll, no journal | 1,000 | 1,000 | 56.5 | 113.4 | 131.3 | 593.4 | 2,033 | 2.22 |
-| sleep when idle, journal to os cache | 1,000 | 1,000 | 87.7 | 107.5 | 128.4 | 208.5 | 1,671 | 1.07 |
-| baseline: TCP echo, no exchange | 10,000 | - | 24.9 | 30.1 | 64.5 | 870.8 | 1,941 | - |
-| sleep when idle, no journal | 10,000 | 10,000 | 35.4 | 72.2 | 117.2 | 1,361.0 | 2,280 | 1.57 |
-| busy poll, no journal | 10,000 | 10,000 | 26.3 | 53.5 | 83.7 | 1,003.0 | 2,149 | 2.33 |
-| sleep when idle, journal to os cache | 10,000 | 10,000 | 40.9 | 75.8 | 100.7 | 1,237.6 | 2,137 | 1.58 |
-| baseline: TCP echo, no exchange | 50,000 | - | 28.4 | 50.7 | 86.5 | 1,374.5 | 2,179 | - |
-| sleep when idle, no journal | 50,000 | 50,000 | 52.1 | 92.8 | 128.8 | 1,467.6 | 2,222 | 3.41 |
-| busy poll, no journal | 50,000 | 49,999 | 51.6 | 83.9 | 117.1 | 1,148.1 | 2,301 | 3.56 |
-| sleep when idle, journal to os cache | 50,000 | 49,999 | 73.6 | 114.7 | 261.2 | 2,084.5 | 3,249 | 3.42 |
-| sleep when idle, no journal | 100,000 | 99,998 | 59.1 | 120.2 | 352.8 | 2,019.7 | 2,342 | 3.58 |
-| sleep when idle, no journal | 200,000 | 126,109 | 1,277,030.0 | 2,238,730.0 | 2,323,250.0 | 2,341,820.0 | 2,343,710 | 3.70 |
-| sleep when idle, journal fsync | 1,000 | 1,000 | 100.5 | 123.9 | 161.9 | 592.1 | 1,560 | 1.08 |
-| sleep when idle, journal full sync | 1,000 | 999 | 4,794.4 | 5,834.4 | 6,784.2 | 10,813.9 | 12,814 | 1.04 |
+| baseline: TCP echo, no exchange | 1,000 | - | 67.5 | 73.6 | 91.3 | 142.2 | 188 | - |
+| sleep when idle, no journal | 1,000 | 1,000 | 69.2 | 88.2 | 122.0 | 347.8 | 465 | 1.06 |
+| busy poll, no journal | 1,000 | 1,000 | 65.4 | 80.4 | 120.5 | 1,504.1 | 4,306 | 2.20 |
+| sleep when idle, journal to os cache | 1,000 | 1,000 | 79.0 | 96.9 | 129.2 | 507.8 | 1,249 | 1.07 |
+| baseline: TCP echo, no exchange | 10,000 | - | 22.4 | 26.5 | 33.7 | 94.2 | 244 | - |
+| sleep when idle, no journal | 10,000 | 10,000 | 32.0 | 39.0 | 69.8 | 130.0 | 242 | 1.51 |
+| busy poll, no journal | 10,000 | 10,000 | 22.0 | 34.0 | 67.1 | 139.6 | 309 | 2.32 |
+| sleep when idle, journal to os cache | 10,000 | 10,000 | 38.9 | 43.3 | 77.8 | 238.7 | 593 | 1.53 |
+| baseline: TCP echo, no exchange | 50,000 | - | 26.0 | 29.0 | 57.1 | 217.9 | 1,391 | - |
+| sleep when idle, no journal | 50,000 | 50,000 | 24.0 | 55.1 | 91.7 | 837.1 | 3,647 | 2.88 |
+| busy poll, no journal | 50,000 | 50,000 | 24.0 | 55.7 | 84.4 | 162.5 | 600 | 2.92 |
+| sleep when idle, journal to os cache | 50,000 | 50,000 | 42.0 | 97,275.1 | 239,521.0 | 271,548.0 | 275,091 | 2.83 |
+| sleep when idle, no journal | 100,000 | 99,999 | 35.4 | 68.5 | 93.9 | 175.5 | 808 | 3.38 |
+| sleep when idle, no journal | 200,000 | 163,153 | 480,824.0 | 861,891.0 | 895,073.0 | 902,437.0 | 903,399 | 3.73 |
+| sleep when idle, journal fsync | 1,000 | 1,000 | 103.0 | 114.5 | 147.3 | 395.1 | 2,427 | 1.07 |
+| sleep when idle, journal full sync | 1,000 | 999 | 4,832.3 | 5,877.5 | 6,901.2 | 11,854.2 | 12,854 | 1.03 |
 
