@@ -94,7 +94,8 @@ int main(int argc, char** argv) {
                     static_cast<unsigned long long>(info.snapshot_seq),
                     static_cast<unsigned long long>(info.replayed),
                     static_cast<unsigned long long>(info.torn_bytes));
-        log = std::make_unique<persist::Persistence>(std::move(journal), jc, *engine, snapshot_every);
+        log =
+            std::make_unique<persist::Persistence>(std::move(journal), jc, *engine, snapshot_every);
     }
     net::ExchangeServer server(*engine, log.get(), sc);
     server.start();

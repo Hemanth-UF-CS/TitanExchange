@@ -95,6 +95,20 @@ void run(Report& rep, const char* stream, const char* variant, const std::vector
     rep.add(Row("index", stream, variant).spread("ns_per_op", ns));
 }
 
+// Bursts of short-lived ids passing over a block of 20k long-lived ones, as after an opening burst.
+std::vector<Op> overlap_trace(std::uint32_t cap, std::size_t ops) {
+    std::vector<Op> out;
+    for (std::uint64_t id = 1; id <= 20'000; ++id) out.push_back({id, 0});
+    std::uint64_t id = cap + 1;
+    while (out.size() < ops) {
+        for (unsigned k = 0; k < 256; ++k) out.push_back({id + k, 0});
+        for (unsigned k = 0; k < 256; ++k) out.push_back({id + k, 2});
+        id += 256;
+        if (id % cap > 20'000) id += cap - 20'000;
+    }
+    return out;
+}
+
 }  // namespace
 
 void bench_index(Report& rep) {
@@ -118,6 +132,13 @@ void bench_index(Report& rep) {
         run<BasicOrderIndex<BlockHash>>(rep, s.name, "open addressing, blocked", t, cap, ops);
         run<BasicOrderIndex<IdentityHash>>(rep, s.name, "open addressing, identity", t, cap, limit);
     }
+    const auto t = overlap_trace(cap, ops / 4);
+    const char* name = "bursts over old block";
+    run<StdMap>(rep, name, "std::unordered_map", t, cap, t.size());
+    run<BasicOrderIndex<FibonacciHash>>(rep, name, "open addressing, fibonacci", t, cap, t.size());
+    run<BasicOrderIndex<SpacedHash>>(rep, name, "open addressing, spaced", t, cap, t.size());
+    run<BasicOrderIndex<BlockHash>>(rep, name, "open addressing, blocked", t, cap, t.size());
+    run<BasicOrderIndex<IdentityHash>>(rep, name, "open addressing, identity", t, cap, t.size());
 }
 
 }  // namespace titan::bench

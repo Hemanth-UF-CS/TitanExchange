@@ -68,16 +68,26 @@ void ReferenceBook::erase(OrderId id) {
 // dies at the first own order it reaches, so liquidity behind that point does not count either.
 bool ReferenceBook::fok_can_fill(const IncomingOrder& in) const {
     QtySum available = 0;
-    bool blocked = false;
-    for_each(opposite(in.side), [&](const RestingOrder& o) {
-        if (blocked) return;
-        if (in.type == OrdType::Limit && !crosses(in.side, in.price, o.price)) return;
-        if (o.client == in.client && in.stp != StpPolicy::None) {
-            if (in.stp != StpPolicy::CancelOldest) blocked = true;
-            return;
+    // Returns false when there is no point in looking at worse orders.
+    const auto look_at = [&](const Queue& q) {
+        for (const Order& o : q) {
+            if (in.type == OrdType::Limit && !crosses(in.side, in.price, o.price)) return false;
+            if (o.client == in.client && in.stp != StpPolicy::None) {
+                if (in.stp != StpPolicy::CancelOldest) return false;
+                continue;
+            }
+            available += o.qty;
+            if (available >= in.qty) return false;
         }
-        available += o.qty;
-    });
+        return true;
+    };
+    if (in.side == Side::Buy) {
+        for (auto it = asks_.begin(); it != asks_.end() && look_at(it->second); ++it) {
+        }
+    } else {
+        for (auto it = bids_.rbegin(); it != bids_.rend() && look_at(it->second); ++it) {
+        }
+    }
     return available >= in.qty;
 }
 

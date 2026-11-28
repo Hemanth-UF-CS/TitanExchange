@@ -23,8 +23,8 @@ TEST_CASE("pool hands out every slot once and reuses released ones") {
     CHECK(pool.acquire() == 42);
 }
 
-TEST_CASE_TEMPLATE("index agrees with unordered_map", Hash, IdentityHash, FibonacciHash,
-                   BlockHash, SpacedHash) {
+TEST_CASE_TEMPLATE("index agrees with unordered_map", Hash, IdentityHash, FibonacciHash, BlockHash,
+                   SpacedHash) {
     for (const std::uint64_t seed : {1, 2, 3}) {
         Rng rng(seed);
         BasicOrderIndex<Hash> index(512);
@@ -48,6 +48,25 @@ TEST_CASE_TEMPLATE("index agrees with unordered_map", Hash, IdentityHash, Fibona
         }
         for (const auto& [k, v] : model) CHECK(index.find(OrderId{k}) == v);
     }
+}
+
+TEST_CASE("index: fresh ids landing on a block of old ones stay near home") {
+    // 20k long-lived orders, then short-lived ones whose ids wrap around the table many times.
+    BasicOrderIndex<SpacedHash> index(1U << 18);
+    for (std::uint64_t id = 1; id <= 20'000; ++id) index.insert(OrderId{id}, 1);
+    std::uint64_t worst = 0;
+    std::uint64_t id = 20'001;
+    for (int round = 0; round < 8; ++round) {
+        id += (1ULL << 18) - 20'000;  // jump to where the next epoch meets the old block
+        for (int burst = 0; burst < 40; ++burst) {
+            for (int k = 0; k < 256; ++k) index.insert(OrderId{id + static_cast<unsigned>(k)}, 2);
+            worst = std::max(worst, burst % 10 == 0 ? index.max_displacement() : 0);
+            for (int k = 0; k < 256; ++k) index.erase(OrderId{id + static_cast<unsigned>(k)});
+            id += 256;
+        }
+    }
+    CHECK(index.size() == 20'000);
+    CHECK(worst <= 4);
 }
 
 TEST_CASE("bitmap agrees with std::set at every supported size") {

@@ -31,11 +31,11 @@ int main(int argc, char** argv) {
             if (!client.send(c)) return 1;
         }
         while (const auto r = client.report(500)) {
-            std::printf("seq %llu token %llu order %llu kind %u side %u %.4f x %u leaves %u reason %u\n",
-                        static_cast<unsigned long long>(r->seq),
-                        static_cast<unsigned long long>(r->token),
-                        static_cast<unsigned long long>(raw(r->order)), raw(r->kind), raw(r->side),
-                        r->price.v / 1e4, r->qty, r->leaves, raw(r->reason));
+            std::printf(
+                "seq %llu token %llu order %llu kind %u side %u %.4f x %u leaves %u reason %u\n",
+                static_cast<unsigned long long>(r->seq), static_cast<unsigned long long>(r->token),
+                static_cast<unsigned long long>(raw(r->order)), raw(r->kind), raw(r->side),
+                r->price.v / 1e4, r->qty, r->leaves, raw(r->reason));
         }
     } catch (const std::exception& e) {
         std::fprintf(stderr, "%s\n", e.what());

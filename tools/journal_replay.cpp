@@ -11,8 +11,7 @@ namespace {
 template <class Engine>
 std::unique_ptr<Engine> load(const char* dir, const EngineConfig& cfg) {
     persist::RecoveryInfo info;
-    auto e = persist::recover<Engine>(
-        dir, [&] { return std::make_unique<Engine>(cfg); }, info);
+    auto e = persist::recover<Engine>(dir, [&] { return std::make_unique<Engine>(cfg); }, info);
     if (!e) std::fprintf(stderr, "%s\n", info.detail.c_str());
     return e;
 }

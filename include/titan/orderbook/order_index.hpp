@@ -1,10 +1,13 @@
 #pragma once
 
+#include <algorithm>
 #include <bit>
 #include <cassert>
 #include <cstdint>
 #include <memory>
+#include <utility>
 
+#include "titan/core/platform.hpp"
 #include "titan/core/types.hpp"
 #include "titan/orderbook/order_pool.hpp"
 
@@ -42,9 +45,13 @@ struct SpacedHash {
     }
 };
 
-// Order id -> pool slot. Open addressing, linear probing, backward-shift deletion (no tombstones,
-// so lookups do not decay over a long session). Sized for at most 50% load at `max_orders`;
-// callers never insert more than that because every entry owns a pool slot.
+// Order id -> pool slot. Open addressing, linear probing with Robin Hood ordering, backward-shift
+// deletion (no tombstones, so lookups do not decay over a long session). Sized for at most 50% load
+// at `max_orders`; callers never insert more than that because every entry owns a pool slot.
+//
+// Robin Hood keeps every probe run sorted by home position. That is what lets an erase stop at the
+// first entry that sits in its home slot instead of scanning to the end of the run, which matters
+// when a block of fresh ids lands next to a block of old ones.
 template <class Hash>
 class BasicOrderIndex {
   public:
@@ -58,48 +65,60 @@ class BasicOrderIndex {
 
     [[nodiscard]] Slot find(OrderId id) const noexcept {
         std::uint64_t i = home(raw(id));
-        for (;;) {
+        for (std::uint64_t dist = 0;; ++dist, i = (i + 1) & mask_) {
             const Entry& e = table_[i];
             if (e.slot == kNil) return kNil;
             if (e.key == raw(id)) return e.slot;
-            i = (i + 1) & mask_;
+            // An entry closer to home than we are would have been displaced by our key.
+            if (TITAN_UNLIKELY(dist > 0) && displacement(i) < dist) return kNil;
         }
     }
 
     // Returns false if the id is already present.
     bool insert(OrderId id, Slot slot) noexcept {
         assert(size_ <= mask_ / 2);
-        std::uint64_t i = home(raw(id));
-        while (table_[i].slot != kNil) {
-            if (table_[i].key == raw(id)) return false;
-            i = (i + 1) & mask_;
+        Entry in{raw(id), slot};
+        std::uint64_t i = home(in.key);
+        bool placed = false;  // once true, `in` is an evicted entry and cannot be a duplicate
+        for (std::uint64_t dist = 0; table_[i].slot != kNil; ++dist, i = (i + 1) & mask_) {
+            if (!placed && table_[i].key == in.key) return false;
+            if (const std::uint64_t theirs = displacement(i); theirs < dist) {
+                std::swap(in, table_[i]);
+                dist = theirs;
+                placed = true;
+            }
         }
-        table_[i] = {raw(id), slot};
+        table_[i] = in;
         ++size_;
         return true;
     }
 
     bool erase(OrderId id) noexcept {
         std::uint64_t i = home(raw(id));
-        while (table_[i].slot == kNil || table_[i].key != raw(id)) {
+        for (std::uint64_t dist = 0;; ++dist, i = (i + 1) & mask_) {
             if (table_[i].slot == kNil) return false;
-            i = (i + 1) & mask_;
+            if (table_[i].key == raw(id)) break;
+            if (dist > 0 && displacement(i) < dist) return false;
         }
-        // Pull later members of the probe run back over the hole, skipping any entry whose home
-        // lies cyclically in (hole, entry].
-        std::uint64_t hole = i;
-        for (std::uint64_t j = (hole + 1) & mask_; table_[j].slot != kNil; j = (j + 1) & mask_) {
-            const std::uint64_t h = home(table_[j].key);
-            if (((j - h) & mask_) >= ((j - hole) & mask_)) {
-                table_[hole] = table_[j];
-                hole = j;
-            }
+        std::uint64_t next = (i + 1) & mask_;
+        while (table_[next].slot != kNil && displacement(next) != 0) {
+            table_[i] = table_[next];
+            i = next;
+            next = (next + 1) & mask_;
         }
-        table_[hole].slot = kNil;
+        table_[i].slot = kNil;
         --size_;
         return true;
     }
 
+    // Longest distance of any entry from its home slot. O(table), for tests.
+    [[nodiscard]] std::uint64_t max_displacement() const noexcept {
+        std::uint64_t worst = 0;
+        for (std::uint64_t i = 0; i <= mask_; ++i) {
+            if (table_[i].slot != kNil) worst = std::max(worst, displacement(i));
+        }
+        return worst;
+    }
     [[nodiscard]] std::uint32_t size() const noexcept { return size_; }
     [[nodiscard]] std::size_t bytes() const noexcept { return (mask_ + 1) * sizeof(Entry); }
 
@@ -110,6 +129,9 @@ class BasicOrderIndex {
     };
     [[nodiscard]] std::uint64_t home(std::uint64_t key) const noexcept {
         return Hash::bucket(key, log2_);
+    }
+    [[nodiscard]] std::uint64_t displacement(std::uint64_t i) const noexcept {
+        return (i - home(table_[i].key)) & mask_;
     }
 
     std::uint32_t log2_;

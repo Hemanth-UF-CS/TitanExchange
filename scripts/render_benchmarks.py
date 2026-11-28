@@ -90,8 +90,8 @@ table(["implementation", "round trip p50 ns", "p95", "p99", "p99.9", "max"],
        for r in pick("queue") if "rtt_p50" in r])
 
 print("## Journal\n")
-table(["durability", "commands per commit", "M commands/s", "commit p50 us", "p99", "p99.9", "max"],
-      [[r["variant"], f"{r['batch']:.0f}", rng(r, "mcmds", 3), f(r["commit_p50"] / 1e3), f(r["commit_p99"] / 1e3),
+table(["durability", "commands per commit", "K commands/s", "commit p50 us", "p99", "p99.9", "max"],
+      [[r["variant"], f"{r['batch']:.0f}", rng({k: v * 1e3 if k.startswith("mcmds") else v for k, v in r.items()}, "mcmds"), f(r["commit_p50"] / 1e3), f(r["commit_p99"] / 1e3),
         f(r["commit_p999"] / 1e3), f(r["commit_max"] / 1e3)] for r in pick("journal", name="commit")])
 for r in pick("journal", name="crc32c"):
     print(f"- CRC-32C, {r['variant']}: {rng(r, 'gb_s', 2)} GB/s")
