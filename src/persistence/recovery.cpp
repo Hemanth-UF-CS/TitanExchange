@@ -26,7 +26,7 @@ std::optional<SeqNo> segment_start(const std::filesystem::path& path) {
     if (result.ec != std::errc{} || result.ptr != end || seq == 0) return std::nullopt;
     return seq;
 }
-}
+}  // namespace
 
 std::vector<std::byte> encode_snapshot(const SnapshotFile& s) {
     std::vector<std::byte> out(kSnapshotHeader);
