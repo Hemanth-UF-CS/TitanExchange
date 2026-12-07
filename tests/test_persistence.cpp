@@ -337,6 +337,53 @@ TEST_CASE("missing pieces are refused, not papered over") {
     CHECK(info.status == RecoveryStatus::Mismatch);
 }
 
+TEST_CASE("a torn final header still exposes a missing segment") {
+    Tape t(6);
+    TempDir dir;
+    const JournalConfig jc = t.journal(dir.path());
+    {
+        FlatEngine e(t.cfg);
+        Persistence p(Journal::create(jc, 1), jc, e, 2);
+        run(t, e, p, 6);
+    }
+    const auto segs = list_segments(dir.path());
+    REQUIRE(segs.size() == 4);
+    for (const auto& snap : list_snapshots(dir.path())) fs::remove(snap);
+    const auto tail = *read_file(segs.back());
+    spill(segs.back(), std::span(tail).first(kSegmentHeaderSize - 1));
+
+    RecoveryInfo info;
+    auto state = recover<FlatEngine>(dir.path(), t.maker(), info);
+    REQUIRE(state);
+    CHECK(state->state_hash() == t.hash[6]);
+
+    REQUIRE(fs::remove(segs[2]));
+    CHECK_FALSE(recover<FlatEngine>(dir.path(), t.maker(), info));
+    CHECK(info.status == RecoveryStatus::Corrupt);
+    CHECK(info.detail.find("gap between segments") != std::string::npos);
+}
+
+TEST_CASE("a complete segment's header must agree with its filename") {
+    Tape t(3);
+    TempDir dir;
+    const JournalConfig jc = t.journal(dir.path());
+    {
+        FlatEngine e(t.cfg);
+        Persistence p(Journal::create(jc, 1), jc, e, 0);
+        run(t, e, p, 3);
+    }
+    // Leave the expected name available for a misfiled segment from the same configuration.
+    TempDir other;
+    const auto misfiled = Journal::create(t.journal(other.path()), 4);
+    REQUIRE(misfiled);
+    fs::copy_file(segment_path(other.path(), 4), segment_path(dir.path(), 1),
+                  fs::copy_options::overwrite_existing);
+    RecoveryInfo info;
+    CHECK_FALSE(recover<FlatEngine>(dir.path(), t.maker(), info));
+    CHECK(info.status == RecoveryStatus::Corrupt);
+    CHECK(info.detail.find("header disagrees with filename") != std::string::npos);
+}
+
 TEST_CASE("watermarks separate buffered from durable") {
     Tape t(10);
     for (const Durability d :

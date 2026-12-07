@@ -47,7 +47,9 @@ kernel may discard the dirty pages and report success the next time.
 1. Load the newest snapshot whose checksum, configuration, command count and state hash all check out.
    A bad one is skipped and the next older one is tried.
 2. Replay journal segments from there. Records at or before the snapshot are verified and skipped.
-   Every sequence number must follow the previous one, across segment boundaries too.
+   Every sequence number must follow the previous one, across segment boundaries too. The
+   sequence in the segment filename must match its header and still identifies where the segment
+   starts if a crash leaves only a partial header.
 3. Classify what is at the end.
 
 | Finding | Meaning | Action |

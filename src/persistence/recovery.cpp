@@ -1,12 +1,31 @@
 #include "titan/persistence/recovery.hpp"
 
+#include <charconv>
 #include <cstdio>
 #include <cstring>
+#include <string_view>
 
 namespace titan::persist {
 
 namespace {
 constexpr char kMagic[8] = {'T', 'I', 'T', 'A', 'N', 'S', 'N', 'P'};
+
+std::optional<SeqNo> segment_start(const std::filesystem::path& path) {
+    const std::string filename = path.filename().string();
+    const std::string_view name(filename);
+    constexpr std::string_view prefix = "journal-";
+    constexpr std::string_view suffix = ".tjl";
+    if (name.size() != prefix.size() + 20 + suffix.size() || !name.starts_with(prefix) ||
+        !name.ends_with(suffix)) {
+        return std::nullopt;
+    }
+    const auto digits = name.substr(prefix.size(), 20);
+    const auto* end = digits.data() + digits.size();
+    SeqNo seq = 0;
+    const auto result = std::from_chars(digits.data(), end, seq);
+    if (result.ec != std::errc{} || result.ptr != end || seq == 0) return std::nullopt;
+    return seq;
+}
 }
 
 std::vector<std::byte> encode_snapshot(const SnapshotFile& s) {
@@ -75,6 +94,14 @@ bool replay_segments(const std::filesystem::path& dir, const Replayer& r, Recove
     bool have_prev = false;
     for (std::size_t i = 0; i < segments.size(); ++i) {
         const bool last = i + 1 == segments.size();
+        const auto first = segment_start(segments[i]);
+        if (!first) return refuse(RecoveryStatus::Corrupt, segments[i], "invalid segment name");
+        if (have_prev && *first != prev_last + 1) {
+            return refuse(RecoveryStatus::Corrupt, segments[i], "gap between segments");
+        }
+        if (*first > r.position() + 1) {
+            return refuse(RecoveryStatus::Corrupt, segments[i], "missing records before this");
+        }
         const auto bytes = read_file(segments[i]);
         if (!bytes) return refuse(RecoveryStatus::Corrupt, segments[i], "unreadable");
         bool gap = false;
@@ -106,14 +133,11 @@ bool replay_segments(const std::filesystem::path& dir, const Replayer& r, Recove
             case ScanStatus::OutOfSequence:
                 return refuse(RecoveryStatus::Corrupt, segments[i], "record out of sequence");
         }
+        if (s.valid_bytes >= kSegmentHeaderSize && s.first_seq != *first) {
+            return refuse(RecoveryStatus::Corrupt, segments[i], "header disagrees with filename");
+        }
         if (gap) return refuse(RecoveryStatus::Corrupt, segments[i], "missing records before this");
         if (s.first_seq != 0) {
-            if (have_prev && s.first_seq != prev_last + 1) {
-                return refuse(RecoveryStatus::Corrupt, segments[i], "gap between segments");
-            }
-            if (s.first_seq > r.position() + 1) {
-                return refuse(RecoveryStatus::Corrupt, segments[i], "missing records before this");
-            }
             have_prev = true;
             prev_last = s.last_seq != 0 ? s.last_seq : s.first_seq - 1;
         }
